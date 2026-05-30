@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRL Interactive Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+:root{
+  --bg:    #2C2B30;
+  --bg2:   #333138;
+  --bg3:   #3b3940;
+  --bg4:   #444249;
+  --dark:  #211f25;
+  --darker:#1a1820;
+  --border:rgba(255,255,255,0.07);
+  --text:  #D6D6D6;
+  --text2: #a0a0a6;
+  --text3: #5e5c66;
+  --coral: #F58F7C;
+  --pink:  #F2C4CE;
+  --coralD:rgba(245,143,124,0.12);
+  --pinkD: rgba(242,196,206,0.1);
+  --f:'Plus Jakarta Sans',sans-serif;
+  --m:'JetBrains Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--f);overflow-x:hidden;font-size:15px;line-height:1.7}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--darker)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--coral)}
+
+/* ─── CURSOR GLOW ─── */
+.cursor-glow{
+  position:fixed;width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,143,124,0.06) 0%,transparent 70%);
+  pointer-events:none;z-index:0;transform:translate(-50%,-50%);
+  transition:opacity .3s;
+}
+
+/* ─── PROGRESS ─── */
+#top-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--coral),var(--pink));z-index:1000;width:0;transition:width .1s}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:210px;
+  background:rgba(26,24,32,0.97);backdrop-filter:blur(24px);
+  border-right:1px solid var(--border);z-index:100;
+  display:flex;flex-direction:column;
+}
+.sb-brand{padding:1.4rem 1.2rem 1rem;border-bottom:1px solid var(--border)}
+.sb-brand-tag{font-family:var(--m);font-size:9px;color:var(--coral);letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px}
+.sb-brand-name{font-size:13px;font-weight:700;color:#fff;line-height:1.3}
+.sb-scroll{flex:1;overflow-y:auto;padding:.5rem 0}
+.sb-scroll::-webkit-scrollbar{width:2px}
+.sb-group{padding:.75rem 1.2rem .3rem;font-family:var(--m);font-size:9px;color:var(--text3);letter-spacing:.15em;text-transform:uppercase}
+.sb-link{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 10px;margin:1px 6px;border-radius:6px;
+  font-size:12px;color:var(--text2);border:none;background:transparent;
+  cursor:pointer;width:calc(100% - 12px);text-align:left;
+  transition:all .15s;
+}
+.sb-link:hover{background:var(--bg3);color:var(--text)}
+.sb-link.on{background:var(--bg3);font-weight:600}
+.sb-link.on.v{color:var(--coral)}.sb-link.on.p{color:var(--pink)}.sb-link.on.a{color:var(--coral)}
+.sb-pip{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.pip-v{background:var(--coral)}.pip-p{background:var(--pink)}.pip-a{background:var(--coral)}.pip-n{background:var(--text3)}
+.sb-foot{padding:1rem 1.2rem;border-top:1px solid var(--border)}
+.sb-prog-row{display:flex;justify-content:space-between;font-family:var(--m);font-size:9px;color:var(--text3);margin-bottom:5px}
+.sb-prog-track{height:2px;background:var(--bg4);border-radius:1px;overflow:hidden}
+.sb-prog-bar{height:100%;background:linear-gradient(90deg,var(--coral),var(--pink));border-radius:1px;transition:width .3s;width:0}
+
+/* ─── MAIN ─── */
+main{margin-left:210px;position:relative;z-index:1}
+
+/* ─── HERO ─── */
+#s-hero{
+  min-height:100vh;display:flex;align-items:center;
+  padding:5rem 5rem 4rem;position:relative;overflow:hidden;
+}
+.hero-bg-rings{
+  position:absolute;right:-100px;top:50%;transform:translateY(-50%);
+  width:600px;height:600px;pointer-events:none;
+}
+.ring{
+  position:absolute;border-radius:50%;border:1px solid;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:spin linear infinite;
+}
+.ring:nth-child(1){width:180px;height:180px;border-color:rgba(245,143,124,.25);animation-duration:8s}
+.ring:nth-child(2){width:300px;height:300px;border-color:rgba(245,143,124,.15);animation-duration:14s;animation-direction:reverse}
+.ring:nth-child(3){width:420px;height:420px;border-color:rgba(242,196,206,.1);animation-duration:20s}
+.ring:nth-child(4){width:540px;height:540px;border-color:rgba(245,143,124,.06);animation-duration:28s;animation-direction:reverse}
+.ring-dot{
+  position:absolute;width:8px;height:8px;border-radius:50%;background:var(--coral);
+  top:0;left:50%;transform:translate(-50%,-50%);
+  box-shadow:0 0 12px var(--coral);
+}
+@keyframes spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+.hero-content{max-width:600px;position:relative;z-index:1}
+.hero-kicker{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--m);font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--coral);margin-bottom:1.5rem;
+  animation:slide-up .7s .1s both;
+}
+.hero-kicker::before{content:'';width:24px;height:1px;background:var(--coral)}
+.hero-h1{
+  font-size:clamp(2.8rem,5vw,4.2rem);font-weight:800;
+  letter-spacing:-.03em;line-height:1.05;color:#fff;
+  margin-bottom:.75rem;
+  animation:slide-up .7s .25s both;
+}
+.hero-h1 em{
+  font-style:normal;
+  background:linear-gradient(135deg,var(--coral),var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-subtitle{
+  font-family:var(--m);font-size:12px;color:var(--text3);
+  letter-spacing:.08em;margin-bottom:1.5rem;
+  animation:slide-up .7s .35s both;
+}
+.hero-desc{
+  font-size:.95rem;color:var(--text2);max-width:500px;
+  line-height:1.85;font-weight:300;margin-bottom:2.5rem;
+  animation:slide-up .7s .45s both;
+}
+.hero-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:2.5rem;animation:slide-up .7s .55s both}
+.hbadge{
+  padding:4px 11px;border-radius:20px;font-family:var(--m);font-size:10px;
+  letter-spacing:.06em;border:1px solid;transition:all .2s;cursor:default;
+}
+.hbadge.v{border-color:rgba(245,143,124,.3);color:var(--coral);background:rgba(245,143,124,.06)}
+.hbadge.p{border-color:rgba(242,196,206,.25);color:var(--pink);background:rgba(242,196,206,.05)}
+.hbadge.n{border-color:var(--border);color:var(--text3)}
+.hero-cta{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 26px;border-radius:8px;
+  background:var(--coral);color:var(--darker);
+  font-weight:700;font-size:14px;border:none;cursor:pointer;
+  transition:all .2s;text-decoration:none;
+  animation:slide-up .7s .65s both;
+}
+.hero-cta:hover{background:var(--pink);transform:translateY(-2px);box-shadow:0 8px 30px rgba(245,143,124,.3)}
+
+@keyframes slide-up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* ─── FAMILY INTRO BANNERS ─── */
+.family-banner{
+  display:grid;grid-template-columns:auto 1fr;gap:1.5rem;align-items:center;
+  padding:1.5rem;border-radius:12px;margin:1.5rem 0;
+}
+.fb-v{background:rgba(245,143,124,.07);border:1px solid rgba(245,143,124,.2)}
+.fb-p{background:rgba(242,196,206,.06);border:1px solid rgba(242,196,206,.18)}
+.fb-a{background:rgba(245,143,124,.06);border:1px solid rgba(245,143,124,.15)}
+.fb-icon{font-size:2.2rem}
+.fb-label{font-family:var(--m);font-size:9px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.fb-lv{color:var(--coral)}.fb-lp{color:var(--pink)}.fb-la{color:var(--coral)}
+.fb-title{font-size:1rem;font-weight:700;color:#fff;margin-bottom:3px}
+.fb-desc{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* ─── SECTIONS ─── */
+.sec{padding:5rem 5rem;border-top:1px solid var(--border);position:relative}
+.sec-max{max-width:960px;margin:0 auto}
+.eyebrow{
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--m);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  margin-bottom:.875rem;
+}
+.eyebrow::before{content:'';width:18px;height:1px;flex-shrink:0}
+.ey-v{color:var(--coral)}.ey-v::before{background:var(--coral)}
+.ey-p{color:var(--pink)}.ey-p::before{background:var(--pink)}
+.ey-a{color:var(--coral)}.ey-a::before{background:var(--coral)}
+.ey-n{color:var(--text3)}.ey-n::before{background:var(--text3)}
+.sec-h{
+  font-size:clamp(1.7rem,3vw,2.5rem);font-weight:800;
+  letter-spacing:-.025em;color:#fff;margin-bottom:.5rem;line-height:1.15;
+}
+.sec-desc{font-size:.9rem;color:var(--text2);line-height:1.85;max-width:640px;font-weight:300;margin-bottom:2rem}
+
+/* ─── REVEAL ─── */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .65s ease,transform .65s ease}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.06s}.rv.d2{transition-delay:.12s}.rv.d3{transition-delay:.18s}
+.rv.d4{transition-delay:.24s}.rv.d5{transition-delay:.3s}
+
+/* ─── FORMULA ─── */
+.formula{
+  background:var(--dark);border:1px solid var(--border);border-radius:10px;
+  padding:1.125rem 1.5rem;font-family:var(--m);font-size:14px;
+  text-align:center;margin:1.5rem 0;color:var(--text);line-height:2.2;
+}
+.formula .fv{color:var(--coral)}.formula .fp{color:var(--pink)}.formula .fn{color:#a8c8e8}
+.formula small{display:block;font-size:10px;color:var(--text3);margin-top:5px;letter-spacing:.04em}
+
+/* ─── CALLOUT ─── */
+.callout{display:flex;gap:12px;padding:.875rem 1.125rem;border-radius:8px;margin:1.25rem 0;font-size:13px;line-height:1.7;color:var(--text2)}
+.callout strong{color:var(--text)}
+.cv{background:rgba(245,143,124,.07);border:1px solid rgba(245,143,124,.18)}
+.cp{background:rgba(242,196,206,.06);border:1px solid rgba(242,196,206,.16)}
+.cw{background:rgba(245,143,124,.05);border:1px solid rgba(245,143,124,.12)}
+.ct{background:rgba(255,255,255,.03);border:1px solid var(--border)}
+
+/* ─── GRID CARDS ─── */
+.grid{display:grid;gap:10px;margin:1.5rem 0}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  padding:1.25rem;transition:all .2s;
+}
+.card:hover{border-color:rgba(245,143,124,.25);transform:translateY(-2px)}
+.card-v{border-color:rgba(245,143,124,.12)}.card-p{border-color:rgba(242,196,206,.1)}
+.c-icon{font-size:1.25rem;margin-bottom:.5rem}
+.c-t{font-size:13px;font-weight:600;color:#fff;margin-bottom:.35rem}
+.c-b{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* ─── CYCLE ─── */
+.cycle{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0;margin:2rem 0}
+.cycle-node{
+  text-align:center;background:var(--bg2);border:1px solid var(--border);
+  border-radius:8px;padding:.75rem 1rem;min-width:88px;transition:all .2s;
+}
+.cycle-node:hover{border-color:rgba(245,143,124,.3);background:var(--bg3)}
+.cn-icon{font-size:1rem;margin-bottom:2px}
+.cn-lbl{font-size:12px;font-weight:600;color:#fff}
+.cn-sub{font-size:9px;color:var(--text3);font-family:var(--m)}
+.cycle-arrow{color:var(--text3);padding:0 6px;font-size:1.1rem;align-self:center}
+
+/* ─── SPLIT ─── */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-radius:12px;overflow:hidden;margin:1.5rem 0}
+.split-s{background:var(--bg2);padding:1.5rem}
+.split-tag{font-family:var(--m);font-size:9px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.st-v{color:var(--coral)}.st-p{color:var(--pink)}.st-a{color:var(--coral)}
+.split-h{font-size:14px;font-weight:700;color:#fff;margin-bottom:.875rem}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+
+/* ─── REPLAY BUFFER ─── */
+.rb-wrap{background:var(--dark);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.rb-label{font-family:var(--m);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.rb-cells{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.rb-cell{
+  width:60px;height:42px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-family:var(--m);color:var(--text3);transition:all .4s;text-align:center;line-height:1.3;
+}
+.rb-cell.f{background:rgba(245,143,124,.1);border-color:rgba(245,143,124,.3);color:var(--coral)}
+.rb-cell.s{background:rgba(242,196,206,.12);border-color:rgba(242,196,206,.4);color:var(--pink);transform:scale(1.06)}
+.rb-btns{display:flex;gap:8px;flex-wrap:wrap}
+.rb-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;cursor:pointer;transition:all .2s;font-family:var(--f)}
+.rb-btn:hover{border-color:rgba(245,143,124,.3);color:var(--coral);background:rgba(245,143,124,.06)}
+.rb-status{font-size:11px;color:var(--text3);font-family:var(--m);margin-top:.875rem;min-height:18px}
+
+/* ─── POLICY BARS (animated) ─── */
+.policy-bars{margin:1.5rem 0}
+.pb-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:.875rem}
+.pb-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.pb-lbl{font-size:13px;color:var(--text2);min-width:56px}
+.pb-track{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.4,0,.2,1);width:0}
+.pb-pct{font-family:var(--m);font-size:11px;min-width:30px;text-align:right}
+.pb-fill.v{background:var(--coral)}.pb-fill.p{background:var(--pink)}.pb-fill.b{background:#a8c8e8}
+
+/* ─── ADVANTAGE DEMO ─── */
+.adv-demo{background:var(--dark);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.adv-label{font-family:var(--m);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.adv-ctrl{display:flex;align-items:center;gap:12px;margin-bottom:.875rem;font-size:13px;color:var(--text2)}
+.adv-ctrl input{flex:1;accent-color:var(--coral)}
+.adv-ctrl .sv{min-width:28px;font-family:var(--m);font-size:12px}
+.adv-bar{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;position:relative;margin:.875rem 0}
+.adv-fill{height:100%;border-radius:4px;transition:all .35s;position:absolute;top:0}
+.adv-res{text-align:center;padding:.75rem;border-radius:8px;font-family:var(--m);font-size:12px;font-weight:600;transition:all .3s;margin-top:.5rem}
+
+/* ─── PPO DEMO ─── */
+.ppo-demo{background:var(--dark);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.ppo-ctrl{display:flex;align-items:center;gap:12px;margin-bottom:.875rem;font-size:13px;color:var(--text2)}
+.ppo-ctrl input{flex:1}
+.ppo-ctrl .sv{min-width:36px;font-family:var(--m);font-size:12px}
+.ppo-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:.875rem 0}
+.ppo-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.875rem;text-align:center}
+.ppo-cl{font-family:var(--m);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.ppo-cv{font-family:var(--m);font-size:1.2rem;font-weight:600;color:var(--text)}
+.ppo-cs{font-size:10px;color:var(--text3);margin-top:3px}
+.ppo-bar{height:36px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;overflow:hidden;position:relative;margin:.5rem 0}
+.ppo-zone{position:absolute;top:0;bottom:0;transition:all .25s}
+.ppo-line{position:absolute;top:5px;bottom:5px;width:3px;border-radius:2px;transition:all .25s}
+.ppo-lbl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:9px;font-family:var(--m);pointer-events:none;white-space:nowrap}
+.ppo-ticks{display:flex;justify-content:space-between;font-family:var(--m);font-size:9px;color:var(--text3);margin-top:3px;padding:0 2px}
+
+/* ─── GRIDWORLD ─── */
+.gw-wrap{background:var(--dark);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.gw-label{font-family:var(--m);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.gw-layout{display:flex;gap:2rem;flex-wrap:wrap;align-items:flex-start}
+#gw-grid{display:grid;grid-template-columns:repeat(5,54px);grid-template-rows:repeat(5,54px);gap:3px;flex-shrink:0}
+.gw-cell{width:54px;height:54px;border-radius:7px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.3rem;transition:all .2s}
+.gw-cell.agent{background:rgba(245,143,124,.15);border-color:rgba(245,143,124,.4);box-shadow:0 0 14px rgba(245,143,124,.2)}
+.gw-cell.goal{background:rgba(130,200,160,.12);border-color:rgba(130,200,160,.35)}
+.gw-cell.trap{background:rgba(220,80,80,.1);border-color:rgba(220,80,80,.3)}
+.gw-cell.wall{background:rgba(255,255,255,.03)}
+.gw-info{flex:1;min-width:200px}
+.gw-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.gw-stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.75rem;text-align:center}
+.gw-sv{font-family:var(--m);font-size:1.3rem;font-weight:600;color:var(--coral)}
+.gw-sl{font-size:10px;color:var(--text3);margin-top:2px}
+.gw-log{font-family:var(--m);font-size:11px;color:var(--text2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:.75rem;max-height:110px;overflow-y:auto;line-height:1.9}
+.gw-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:.875rem}
+.gw-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;cursor:pointer;transition:all .2s;font-family:var(--f)}
+.gw-btn:hover{border-color:rgba(245,143,124,.3);color:var(--coral)}
+.gw-btn.primary{background:rgba(245,143,124,.1);border-color:rgba(245,143,124,.3);color:var(--coral)}
+.gw-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:.875rem}
+.gw-li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
+.gw-ld{width:10px;height:10px;border-radius:2px}
+
+/* ─── ROADMAP ─── */
+.roadmap{overflow-x:auto;margin:1.5rem 0;padding-bottom:.5rem}
+.rm-flow{display:flex;align-items:stretch;min-width:max-content}
+.rm-node{
+  padding:1rem 1.25rem;background:var(--bg2);border:1px solid var(--border);
+  min-width:130px;border-top-width:2px;transition:all .2s;cursor:default;
+}
+.rm-node:first-child{border-radius:10px 0 0 10px}.rm-node:last-child{border-radius:0 10px 10px 0}
+.rm-node:hover{background:var(--bg3)}
+.rm-node.nv{border-top-color:var(--coral)}.rm-node.np{border-top-color:var(--pink)}.rm-node.na{border-top-color:var(--coral)}
+.rm-name{font-size:13px;font-weight:700;color:#fff;margin-bottom:2px}
+.rm-fam{font-family:var(--m);font-size:9px;margin-bottom:4px}
+.rm-fam.nv{color:var(--coral)}.rm-fam.np{color:var(--pink)}.rm-fam.na{color:var(--coral)}
+.rm-desc{font-size:10px;color:var(--text3);line-height:1.5}
+.rm-sep{display:flex;align-items:center;padding:0 4px;color:var(--text3);font-size:11px;align-self:center}
+
+/* ─── TABLE ─── */
+.tbl-wrap{overflow-x:auto;margin:1.5rem 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}
+thead th{padding:10px 14px;text-align:left;background:var(--dark);color:var(--text3);font-family:var(--m);font-size:9px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--border);font-weight:400}
+tbody td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);vertical-align:middle}
+tbody tr:hover td{background:rgba(255,255,255,.02)}
+tbody tr:last-child td{border-bottom:none}
+.td-name{font-weight:600;color:#fff}
+.ttag{display:inline-block;padding:2px 8px;border-radius:4px;font-family:var(--m);font-size:9px;letter-spacing:.05em}
+.ttag.tv{background:rgba(245,143,124,.12);color:var(--coral)}
+.ttag.tp{background:rgba(242,196,206,.1);color:var(--pink)}
+.ttag.ta{background:rgba(245,143,124,.08);color:var(--coral)}
+.ttag.tm{background:rgba(255,200,80,.07);color:#f5c842}
+
+/* ─── VIDEO ─── */
+.vid-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:1.5rem 0}
+.vid-ph{aspect-ratio:16/9;background:var(--dark);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;color:var(--text3);position:relative;overflow:hidden}
+.vid-ph::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(245,143,124,.04),transparent)}
+.vid-icon{font-size:2.5rem;opacity:.35}
+.vid-txt{font-family:var(--m);font-size:12px;opacity:.4;letter-spacing:.06em}
+.vid-upload{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text2);font-size:12px;cursor:pointer;transition:all .2s;position:relative;z-index:1}
+.vid-upload:hover{background:rgba(245,143,124,.1);border-color:rgba(245,143,124,.3);color:var(--coral)}
+.vid-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.vid-cap{padding:.875rem 1.25rem;font-size:13px;color:var(--text2);line-height:1.6;border-top:1px solid var(--border)}
+
+/* ─── VARIANTS ─── */
+.var-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:1.5rem 0}
+.var-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1.125rem;border-top:2px solid;transition:all .2s}
+.var-card:hover{transform:translateY(-2px);background:var(--bg3)}
+.var-card.vc{border-top-color:var(--coral)}.var-card.vp{border-top-color:var(--pink)}
+.vc-name{font-size:14px;font-weight:800;color:#fff;margin-bottom:2px}
+.vc-full{font-family:var(--m);font-size:10px;color:var(--text3);margin-bottom:.625rem}
+.vc-desc{font-size:12px;color:var(--text2);line-height:1.55}
+
+/* ─── CONCLUSION ─── */
+#s-conclusion{
+  padding:6rem 5rem;text-align:center;position:relative;overflow:hidden;border-top:1px solid var(--border);
+}
+.conc-bg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(245,143,124,.04),transparent)}
+.conc-inner{max-width:580px;margin:0 auto;position:relative;z-index:1}
+.conc-chain{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2rem 0}
+.conc-step{padding:5px 13px;border-radius:20px;font-family:var(--m);font-size:11px;border:1px solid;transition:all .3s}
+.conc-step.cv{background:rgba(245,143,124,.1);border-color:rgba(245,143,124,.3);color:var(--coral)}
+.conc-step.cp{background:rgba(242,196,206,.08);border-color:rgba(242,196,206,.25);color:var(--pink)}
+.conc-arrow{color:var(--text3);align-self:center;font-size:12px}
+.conc-credit{font-family:var(--m);font-size:10px;color:var(--text3);letter-spacing:.07em;margin-top:2.5rem}
+
+footer{padding:1.5rem 5rem;border-top:1px solid var(--border);font-family:var(--m);font-size:10px;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;text-align:center}
+@media(max-width:900px){
+  .sidebar{display:none}main{margin-left:0}
+  .sec{padding:3rem 1.5rem}#s-hero{padding:4rem 1.5rem}
+  #s-conclusion{padding:3rem 1.5rem}footer{padding:1.5rem}
+  .hero-bg-rings{display:none}
+  .ppo-cards{grid-template-columns:1fr 1fr}
+  .gw-layout{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor-glow" id="cg"></div>
+<div id="top-progress"></div>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-tag">DRL Explorer</div>
+    <div class="sb-brand-name">Interactive Deep<br>Reinforcement Learning</div>
+  </div>
+  <div class="sb-scroll">
+    <div class="sb-group">Introduction</div>
+    <button class="sb-link n on" onclick="go('#s-hero')"><span class="sb-pip pip-n"></span>Accueil</button>
+    <button class="sb-link n" onclick="go('#s-why')"><span class="sb-pip pip-n"></span>Pourquoi le Deep RL ?</button>
+    <button class="sb-link n" onclick="go('#s-found')"><span class="sb-pip pip-n"></span>Fondations RL</button>
+    <div class="sb-group">Value-Based</div>
+    <button class="sb-link v" onclick="go('#s-vb')"><span class="sb-pip pip-v"></span>Vue d'ensemble</button>
+    <button class="sb-link v" onclick="go('#s-ql')"><span class="sb-pip pip-v"></span>Q-Learning</button>
+    <button class="sb-link v" onclick="go('#s-dynaq')"><span class="sb-pip pip-v"></span>Dyna-Q</button>
+    <button class="sb-link v" onclick="go('#s-dqn')"><span class="sb-pip pip-v"></span>DQN</button>
+    <button class="sb-link v" onclick="go('#s-ddqn')"><span class="sb-pip pip-v"></span>Double DQN</button>
+    <div class="sb-group">Policy-Based</div>
+    <button class="sb-link p" onclick="go('#s-pb')"><span class="sb-pip pip-p"></span>Vue d'ensemble</button>
+    <button class="sb-link p" onclick="go('#s-pnet')"><span class="sb-pip pip-p"></span>Policy Networks</button>
+    <button class="sb-link p" onclick="go('#s-pg')"><span class="sb-pip pip-p"></span>Policy Gradient</button>
+    <button class="sb-link p" onclick="go('#s-reinforce')"><span class="sb-pip pip-p"></span>REINFORCE</button>
+    <div class="sb-group">Actor-Critic</div>
+    <button class="sb-link a" onclick="go('#s-ac')"><span class="sb-pip pip-a"></span>Actor-Critic</button>
+    <button class="sb-link a" onclick="go('#s-adv')"><span class="sb-pip pip-a"></span>Avantage</button>
+    <button class="sb-link a" onclick="go('#s-ppo')"><span class="sb-pip pip-a"></span>PPO</button>
+    <button class="sb-link a" onclick="go('#s-var')"><span class="sb-pip pip-a"></span>Variantes</button>
+    <div class="sb-group">Bilan</div>
+    <button class="sb-link n" onclick="go('#s-sim')"><span class="sb-pip pip-n"></span>Simulation</button>
+    <button class="sb-link n" onclick="go('#s-rm')"><span class="sb-pip pip-n"></span>Roadmap</button>
+    
+    <button class="sb-link n" onclick="go('#s-cmp')"><span class="sb-pip pip-n"></span>Comparaison</button>
+  </div>
+  <div class="sb-foot">
+    <div class="sb-prog-row"><span>Progression</span><span id="pct-lbl">0%</span></div>
+    <div class="sb-prog-track"><div class="sb-prog-bar" id="pbar"></div></div>
+  </div>
+</aside>
+
+<main>
+
+<!-- ══ HERO ══ -->
+<section id="s-hero" style="min-height:100vh;display:flex;align-items:center;padding:5rem 5rem 4rem;position:relative;overflow:hidden">
+  <div class="hero-bg-rings">
+    <div class="ring"><div class="ring-dot"></div></div>
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-kicker">DRL Interactive Explorer</div>
+    <h1 class="hero-h1">Deep<br><em>Reinforcement</em><br>Learning</h1>
+    <div class="hero-subtitle">FROM VALUE-BASED LEARNING TO POLICY OPTIMIZATION</div>
+    <p class="hero-desc">Une progression visuelle et interactive à travers les grandes familles du Deep Reinforcement Learning — de DQN jusqu'aux méthodes modernes comme PPO, TD3 et SAC.</p>
+    <div class="hero-badges">
+      <span class="hbadge v">Value-Based</span>
+      <span class="hbadge v">DQN</span>
+      <span class="hbadge p">Policy Gradient</span>
+      <span class="hbadge p">REINFORCE</span>
+      <span class="hbadge a">Actor-Critic</span>
+      <span class="hbadge a">PPO</span>
+      <span class="hbadge n">SAC</span>
+    </div>
+    <button class="hero-cta" onclick="go('#s-why')">Commencer l'exploration →</button>
+  </div>
+</section>
+
+<!-- ══ WHY ══ -->
+<section class="sec rv" id="s-why">
+<div class="sec-max">
+  <div class="eyebrow ey-n">Motivation</div>
+  <h2 class="sec-h">Pourquoi le Deep RL ?</h2>
+  <p class="sec-desc">Le RL classique fonctionne pour des petits problèmes. Mais dès que l'espace d'états grandit, une nouvelle approche s'impose.</p>
+  <div class="grid g2">
+    <div class="rv d1">
+      <div class="callout cw"><span>⚠</span><div><strong>Malédiction de la dimension :</strong> dans Taxi-v3, la Q-table gère 500 états. Pour un jeu Atari avec des pixels, il faudrait 256<sup>100 000</sup> états — impossible en RAM.</div></div>
+      <div class="callout ct"><span>💡</span><div><strong>Solution :</strong> un réseau de neurones approxime la fonction de valeur ou la politique. L'objectif reste identique — maximiser la récompense cumulée.</div></div>
+    </div>
+    <div class="rv d2">
+      <div class="formula">Q-table : <span class="fv">O(|S| × |A|)</span><br>Réseau : <span class="fp">O(θ)</span> — taille fixe<small>θ = poids · scalable · gère images et états continus</small></div>
+      <div class="grid g2" style="margin-top:10px">
+        <div class="card card-v rv d3"><div class="c-icon">📋</div><div class="c-t">Q-Table</div><div class="c-b">Exhaustive, précise, mais explose en taille.</div></div>
+        <div class="card card-p rv d4"><div class="c-icon">🧠</div><div class="c-t">Réseau de neurones</div><div class="c-b">Approxime, scalable, gère la complexité.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══ FOUNDATIONS ══ -->
+<section class="sec rv" id="s-found">
+<div class="sec-max">
+  <div class="eyebrow ey-n">Bases</div>
+  <h2 class="sec-h">Fondations du Reinforcement Learning</h2>
+  <p class="sec-desc">Un agent interagit avec un environnement pour maximiser sa récompense cumulée. Voici le cycle fondamental et les notions clés.</p>
+  <div class="cycle rv">
+    <div class="cycle-node"><div class="cn-icon">👁</div><div class="cn-lbl">État</div><div class="cn-sub">s_t</div></div>
+    <div class="cycle-arrow">→</div>
+    <div class="cycle-node"><div class="cn-icon">🎯</div><div class="cn-lbl">Action</div><div class="cn-sub">a_t</div></div>
+    <div class="cycle-arrow">→</div>
+    <div class="cycle-node"><div class="cn-icon">🌍</div><div class="cn-lbl">Environ.</div><div class="cn-sub">transition</div></div>
+    <div class="cycle-arrow">→</div>
+    <div class="cycle-node"><div class="cn-icon">🏆</div><div class="cn-lbl">Récompense</div><div class="cn-sub">r_t</div></div>
+    <div class="cycle-arrow">→</div>
+    <div class="cycle-node"><div class="cn-icon">🔄</div><div class="cn-lbl">Nouvel état</div><div class="cn-sub">s_{t+1}</div></div>
+  </div>
+  <div class="formula rv">G<sub>t</sub> = <span class="fv">R<sub>t+1</sub></span> + γ·R<sub>t+2</sub> + γ²·R<sub>t+3</sub> + ··· = <span class="fp">∑<sub>k≥0</sub> γ<sup>k</sup>·R<sub>t+k+1</sub></span><small>γ proche de 1 → vision long terme · γ proche de 0 → récompenses immédiates</small></div>
+  <div class="grid g3 rv">
+    <div class="card rv d1"><div class="c-icon">🎭</div><div class="c-t">Politique π(a|s)</div><div class="c-b">Probabilité de choisir l'action a dans l'état s.</div></div>
+    <div class="card rv d2"><div class="c-icon">📊</div><div class="c-t">Valeur V(s)</div><div class="c-b">Récompense cumulée espérée depuis l'état s.</div></div>
+    <div class="card rv d3"><div class="c-icon">⚡</div><div class="c-t">Q(s,a)</div><div class="c-b">Qualité de l'action a dans l'état s sous π.</div></div>
+    <div class="card rv d4"><div class="c-icon">📈</div><div class="c-t">Avantage A(s,a)</div><div class="c-b">Q(s,a) − V(s) : action meilleure que la moyenne ?</div></div>
+    <div class="card rv d5"><div class="c-icon">🔍</div><div class="c-t">Exploration / Exploitation</div><div class="c-b">ε-greedy : explorer aléatoirement ou exploiter.</div></div>
+    <div class="card rv d1"><div class="c-icon">⏳</div><div class="c-t">Facteur γ</div><div class="c-b">Actualise les récompenses futures. γ=0.99 → agent prévoyant.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ VALUE-BASED ══ -->
+<section class="sec rv" id="s-vb">
+<div class="sec-max">
+  <div class="family-banner fb-v rv"><div class="fb-icon">💎</div><div><div class="fb-label fb-lv">Famille 1 — Value-Based</div><div class="fb-title">Apprendre Q(s,a)</div><div class="fb-desc">L'agent estime la valeur de chaque action. La politique est indirecte — toujours choisir l'action de plus grande valeur.</div></div></div>
+  <div class="eyebrow ey-v">Value-Based Methods</div>
+  <h2 class="sec-h">Apprendre la valeur des actions</h2>
+  <p class="sec-desc">Ces méthodes répondent à : <em>"Quelle action a la meilleure valeur dans cet état ?"</em> Adaptées aux espaces d'actions discrets.</p>
+  <div class="formula rv">action = <span class="fv">argmax<sub>a</sub> Q(s,a)</span><small>La politique est implicite — on choisit toujours l'action de plus grande valeur estimée</small></div>
+  <div class="grid g4 rv">
+    <div class="card card-v"><div class="c-t" style="color:var(--coral)">Q-Learning</div><div class="c-b">Mise à jour Bellman sur Q-table.</div></div>
+    <div class="card card-v"><div class="c-t" style="color:var(--coral)">Dyna-Q</div><div class="c-b">Apprentissage + modèle interne.</div></div>
+    <div class="card card-v"><div class="c-t" style="color:var(--coral)">DQN</div><div class="c-b">Q-table → réseau de neurones.</div></div>
+    <div class="card card-v"><div class="c-t" style="color:var(--coral)">Double DQN</div><div class="c-b">Réduit la surestimation du max.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ Q-LEARNING ══ -->
+<section class="sec rv" id="s-ql">
+<div class="sec-max">
+  <div class="eyebrow ey-v">Value-Based</div>
+  <h2 class="sec-h">Q-Learning</h2>
+  <p class="sec-desc">Algorithme fondateur des méthodes value-based. Il met à jour une Q-table grâce à l'équation de Bellman.</p>
+  <div class="formula rv">Q(s,a) ← Q(s,a) + α [<span class="fv">r + γ · max<sub>a'</sub> Q(s',a')</span> − Q(s,a)]<small>α = taux d'apprentissage · r = récompense immédiate · γ·maxQ = meilleure valeur future</small></div>
+  <div class="grid g3 rv">
+    <div class="card card-v"><div class="c-t">Q(s,a)</div><div class="c-b">Ancienne estimation de la qualité de l'action a dans l'état s.</div></div>
+    <div class="card card-v"><div class="c-t">r + γ·maxQ</div><div class="c-b">Cible de Bellman — récompense + meilleure valeur future actualisée.</div></div>
+    <div class="card card-v"><div class="c-t">α (alpha)</div><div class="c-b">Contrôle la vitesse de mise à jour vers la nouvelle cible.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ DYNA-Q ══ -->
+<section class="sec rv" id="s-dynaq">
+<div class="sec-max">
+  <div class="eyebrow ey-v">Value-Based · Model-Based</div>
+  <h2 class="sec-h">Dyna-Q</h2>
+  <p class="sec-desc">Hybride entre apprentissage réel et planification par simulation. Dyna-Q apprend plus vite en faisant des simulations mentales depuis un modèle interne.</p>
+  <div class="grid g3 rv">
+    <div class="card card-v d1"><div class="c-icon">🏃</div><div class="c-t">① Agir</div><div class="c-b">Vraie action dans l'environnement. Mise à jour Q-table (Bellman).</div></div>
+    <div class="card card-v d2"><div class="c-icon">🧠</div><div class="c-t">② Mémoriser</div><div class="c-b">Stocker (s,a,r,s') dans le modèle interne : <span style="font-family:var(--m);color:var(--coral);font-size:11px">model[s][a]=(s',r)</span></div></div>
+    <div class="card card-v d3"><div class="c-icon">💭</div><div class="c-t">③ Planifier</div><div class="c-b">N simulations depuis le modèle — mises à jour sans bouger physiquement.</div></div>
+  </div>
+  <div class="grid g2 rv" style="margin-top:0">
+    <div class="callout cv" style="margin:0"><span>✓</span><div><strong>Quand l'utiliser :</strong> interactions réelles coûteuses — robotique physique, AGV. Le modèle permet d'extraire plus d'apprentissage par expérience.</div></div>
+    <div class="callout cw" style="margin:0"><span>⚠</span><div><strong>Limite :</strong> environnement stochastique — un modèle basique mémorise le dernier résultat, pas la vraie probabilité. Il faut moyenner les observations.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ DQN ══ -->
+<section class="sec rv" id="s-dqn">
+<div class="sec-max">
+  <div class="eyebrow ey-v">Value-Based · Deep Learning</div>
+  <h2 class="sec-h">DQN — Deep Q-Network</h2>
+  <p class="sec-desc">DQN remplace la Q-table par un réseau de neurones. L'état entre en entrée, les valeurs Q pour chaque action sortent en sortie.</p>
+  <div class="split rv">
+    <div class="split-s">
+      <div class="split-tag st-v">Architecture</div>
+      <div class="split-h">Entrée → Réseau → Q-values</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.9">
+        <div><strong style="color:var(--coral)">Entrée :</strong> état s (vecteur ou image)</div>
+        <div><strong style="color:var(--coral)">Réseau :</strong> couches FC + ReLU</div>
+        <div><strong style="color:var(--coral)">Sortie :</strong> [Q(s,a₁), Q(s,a₂), ...]</div>
+      </div>
+      <div class="formula" style="margin-top:1rem;font-size:12px">action = <span class="fv">argmax Q(s,a)</span><small>Adapté aux actions discrètes</small></div>
+    </div>
+    <div class="split-s">
+      <div class="split-tag st-v">Innovations clés</div>
+      <div class="split-h">Deux mécanismes essentiels</div>
+      <div class="card card-v" style="margin-bottom:8px"><div class="c-t">💾 Replay Buffer</div><div class="c-b">Mémoire (s,a,r,s',done). Batch aléatoire → casse la corrélation temporelle.</div></div>
+      <div class="card card-v"><div class="c-t">🎯 Target Network</div><div class="c-b">Copie figée mise à jour périodiquement. Empêche la cible de bouger avec la prédiction.</div></div>
+    </div>
+  </div>
+  <!-- Replay Buffer -->
+  <div class="rb-wrap rv">
+    <div class="rb-label">Replay Buffer — simulation interactive</div>
+    <div class="rb-cells" id="rb-cells">
+      <div class="rb-cell">vide</div><div class="rb-cell">vide</div><div class="rb-cell">vide</div><div class="rb-cell">vide</div>
+      <div class="rb-cell">vide</div><div class="rb-cell">vide</div><div class="rb-cell">vide</div><div class="rb-cell">vide</div>
+    </div>
+    <div class="rb-btns">
+      <button class="rb-btn" onclick="rbAdd()">+ Ajouter expérience</button>
+      <button class="rb-btn" onclick="rbSample()">⚡ Tirer un batch</button>
+      <button class="rb-btn" onclick="rbReset()">↺ Reset</button>
+    </div>
+    <div class="rb-status" id="rb-status">Clique "+ Ajouter" pour simuler l'agent...</div>
+  </div>
+  <div class="formula rv">target = r + <span class="fv">γ · max Q<sub>target</sub>(s',a')</span> · (1 − done)<small>done=True → target = r · pas d'état futur dans un épisode terminé</small></div>
+</div>
+</section>
+
+<!-- ══ DOUBLE DQN ══ -->
+<section class="sec rv" id="s-ddqn">
+<div class="sec-max">
+  <div class="eyebrow ey-v">Value-Based · Amélioration</div>
+  <h2 class="sec-h">Double DQN</h2>
+  <p class="sec-desc">DQN classique surévalue les valeurs Q à cause de l'opération max. Double DQN sépare le choix et l'évaluation.</p>
+  <div class="grid g2 rv">
+    <div>
+      <div class="callout cw"><span>⚠</span><div><strong>Problème DQN :</strong> le <span style="font-family:var(--m)">max</span> choisit l'action qui semble meilleure ET utilise directement sa valeur → biais de surestimation.</div></div>
+      <div class="callout cv"><span>✓</span><div><strong>Solution Double DQN :</strong> le réseau online choisit a*, le target network évalue Q(s',a*). Séparation = moins de biais.</div></div>
+    </div>
+    <div class="formula rv" style="align-self:flex-start">
+      a* = <span class="fv">argmax Q<sub>online</sub>(s',a)</span><br>
+      target = r + γ · <span class="fp">Q<sub>target</sub>(s', a*)</span> · (1−done)
+      <small>Online choisit · Target évalue · Biais réduit</small>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══ POLICY-BASED ══ -->
+<section class="sec rv" id="s-pb">
+<div class="sec-max">
+  <div style="background:linear-gradient(135deg,rgba(245,143,124,.06),rgba(242,196,206,.05));border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem" class="rv">
+    <div style="font-family:var(--m);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-bottom:.75rem">Transition</div>
+    <h3 style="font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:.75rem">Value-Based → Policy-Based</h3>
+    <div class="grid g2" style="margin:0">
+      <div style="font-size:13px;color:var(--text2);line-height:1.7"><strong style="color:var(--coral)">Value-Based</strong> apprend combien vaut chaque action. Difficile quand les actions sont continues — on ne peut pas calculer le argmax sur une infinité d'actions.</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7"><strong style="color:var(--pink)">Policy-Based</strong> apprend directement quelle action choisir. Naturel pour les actions continues — le réseau produit directement une distribution.</div>
+    </div>
+  </div>
+  <div class="family-banner fb-p rv"><div class="fb-icon">🎯</div><div><div class="fb-label fb-lp">Famille 2 — Policy-Based</div><div class="fb-title">Apprendre π(a|s)</div><div class="fb-desc">L'agent apprend directement une distribution de probabilités sur les actions. Pas besoin de Q-values.</div></div></div>
+  <div class="eyebrow ey-p">Policy-Based Methods</div>
+  <h2 class="sec-h">Apprendre la politique directement</h2>
+
+  <!-- Animated policy bars -->
+  <div class="split rv">
+    <div class="split-s">
+      <div class="split-tag st-p">Actions discrètes</div>
+      <div class="split-h">Distribution softmax</div>
+      <div class="policy-bars" id="pb-discrete">
+        <div class="pb-row"><span class="pb-lbl">Gauche</span><div class="pb-track"><div class="pb-fill v" data-w="10"></div></div><span class="pb-pct" style="color:var(--coral)">10%</span></div>
+        <div class="pb-row"><span class="pb-lbl">Droite</span><div class="pb-track"><div class="pb-fill v" data-w="60"></div></div><span class="pb-pct" style="color:var(--coral)">60%</span></div>
+        <div class="pb-row"><span class="pb-lbl">Haut</span><div class="pb-track"><div class="pb-fill v" data-w="20"></div></div><span class="pb-pct" style="color:var(--coral)">20%</span></div>
+        <div class="pb-row"><span class="pb-lbl">Bas</span><div class="pb-track"><div class="pb-fill v" data-w="10"></div></div><span class="pb-pct" style="color:var(--coral)">10%</span></div>
+      </div>
+      <div class="callout ct" style="margin-top:.5rem"><span>💡</span><div>L'agent <strong>échantillonne</strong> l'action depuis cette distribution — il peut parfois choisir "Haut" même si "Droite" est la plus probable. C'est l'exploration naturelle.</div></div>
+    </div>
+    <div class="split-s">
+      <div class="split-tag st-p">Actions continues</div>
+      <div class="split-h">Distribution gaussienne</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.9;margin-bottom:1rem">
+        Le réseau produit les paramètres d'une distribution :<br><br>
+        <span style="font-family:var(--m);color:var(--pink)">μ (moyenne)</span> — valeur centrale de l'action<br>
+        <span style="font-family:var(--m);color:var(--pink)">σ (écart-type)</span> — incertitude / exploration
+      </div>
+      <div class="formula" style="margin:0;font-size:12px">action ~ <span class="fp">N(μ, σ²)</span><small>Adapté à l'angle d'un volant, la force d'un moteur...</small></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══ POLICY NET ══ -->
+<section class="sec rv" id="s-pnet">
+<div class="sec-max">
+  <div class="eyebrow ey-p">Policy-Based</div>
+  <h2 class="sec-h">Policy Networks</h2>
+  <p class="sec-desc">Un réseau de neurones qui prend l'état en entrée et produit directement une politique en sortie.</p>
+  <div class="cycle rv">
+    <div class="cycle-node" style="border-color:rgba(242,196,206,.2)"><div class="cn-icon">👁</div><div class="cn-lbl">État s</div><div class="cn-sub">entrée</div></div>
+    <div class="cycle-arrow" style="color:var(--pink)">→</div>
+    <div class="cycle-node" style="border-color:rgba(242,196,206,.4);background:rgba(242,196,206,.06)"><div class="cn-icon">🧠</div><div class="cn-lbl">Policy Net</div><div class="cn-sub">π_θ(a|s)</div></div>
+    <div class="cycle-arrow" style="color:var(--pink)">→</div>
+    <div class="cycle-node" style="border-color:rgba(242,196,206,.2)"><div class="cn-icon">📊</div><div class="cn-lbl">Distribution</div><div class="cn-sub">π(a|s)</div></div>
+    <div class="cycle-arrow" style="color:var(--pink)">→</div>
+    <div class="cycle-node" style="border-color:rgba(242,196,206,.2)"><div class="cn-icon">🎲</div><div class="cn-lbl">Action a</div><div class="cn-sub">échantillon</div></div>
+  </div>
+  <div class="callout cp rv"><span>💡</span><div><strong>Idée clé :</strong> le réseau n'apprend pas "combien vaut chaque action" mais "quelle action choisir et avec quelle probabilité". Les bonnes actions deviennent progressivement plus probables.</div></div>
+</div>
+</section>
+
+<!-- ══ POLICY GRADIENT ══ -->
+<section class="sec rv" id="s-pg">
+<div class="sec-max">
+  <div class="eyebrow ey-p">Policy-Based</div>
+  <h2 class="sec-h">Policy Gradient</h2>
+  <p class="sec-desc">Les méthodes Policy Gradient optimisent directement les paramètres θ de la politique pour maximiser la récompense espérée.</p>
+  <div class="formula rv">∇<sub>θ</sub>J(θ) = <span class="fv">𝔼</span>[ ∑<sub>t</sub> ∇<sub>θ</sub> log π(a<sub>t</sub>|s<sub>t</sub>;θ) · <span class="fp">G<sub>t</sub></span> ]<small>Bonne action → augmente sa probabilité · Mauvaise → diminue</small></div>
+  <div class="grid g2 rv">
+    <div class="card card-p"><div class="c-icon">⬆</div><div class="c-t">G_t positif</div><div class="c-b">L'action a mené à de bonnes récompenses → probabilité augmente dans π.</div></div>
+    <div class="card card-p"><div class="c-icon">⬇</div><div class="c-t">G_t négatif</div><div class="c-b">L'action a mené à de mauvaises récompenses → probabilité diminue dans π.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ REINFORCE ══ -->
+<section class="sec rv" id="s-reinforce">
+<div class="sec-max">
+  <div class="eyebrow ey-p">Policy-Based · Monte Carlo</div>
+  <h2 class="sec-h">REINFORCE</h2>
+  <p class="sec-desc">L'algorithme Policy Gradient le plus simple. On-policy, Monte Carlo — il attend la fin de l'épisode pour calculer G_t et mettre à jour la politique.</p>
+  <div class="grid g3 rv">
+    <div class="card card-p"><div class="c-icon">🎮</div><div class="c-t">① Jouer un épisode</div><div class="c-b">L'agent interagit jusqu'à la fin. Toutes les transitions (s,a,r) sont stockées.</div></div>
+    <div class="card card-p"><div class="c-icon">🧮</div><div class="c-t">② Calculer G_t</div><div class="c-b">Retours cumulés de la fin vers le début. Normalisation pour réduire la variance.</div></div>
+    <div class="card card-p"><div class="c-icon">📈</div><div class="c-t">③ Mettre à jour π</div><div class="c-b">Augmenter la probabilité des bonnes actions, diminuer celle des mauvaises.</div></div>
+  </div>
+  <div class="callout cw rv"><span>⚠</span><div><strong>Haute variance :</strong> REINFORCE peut renforcer toutes les actions d'un bon épisode — même celles qui n'étaient pas responsables du succès. En bull market, tous les trades semblent bons. La solution : ajouter une baseline → c'est le Critique dans Actor-Critic.</div></div>
+</div>
+</section>
+
+<!-- ══ ACTOR-CRITIC ══ -->
+<section class="sec rv" id="s-ac">
+<div class="sec-max">
+  <div class="family-banner fb-a rv"><div class="fb-icon">🎭</div><div><div class="fb-label fb-la">Famille 3 — Actor-Critic</div><div class="fb-title">Combiner politique et valeur</div><div class="fb-desc">L'Actor décide, le Critic juge. La meilleure des deux approches combinées.</div></div></div>
+  <div class="eyebrow ey-a">Actor-Critic</div>
+  <h2 class="sec-h">Deux réseaux, une seule décision</h2>
+  <p class="sec-desc">Actor-Critic combine un réseau de politique (l'Acteur) et un réseau de valeur (le Critique) pour réduire la variance et accélérer l'apprentissage.</p>
+  <div class="split rv">
+    <div class="split-s" style="border-color:rgba(245,143,124,.2)">
+      <div class="split-tag st-a">Acteur — Policy Network</div>
+      <div class="split-h">Choisit l'action</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.9">
+        <div>Entrée : état s</div>
+        <div>Sortie : π(a|s) — probabilités</div>
+        <div>Guidé par : avantage A(s,a)</div>
+        <div style="margin-top:.75rem;font-family:var(--m);font-size:11px;color:var(--coral)">actor_loss = −log π(a|s) · A(s,a).detach()</div>
+      </div>
+    </div>
+    <div class="split-s" style="border-color:rgba(242,196,206,.18)">
+      <div class="split-tag st-p">Critique — Value Network</div>
+      <div class="split-h">Évalue l'état</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.9">
+        <div>Entrée : état s</div>
+        <div>Sortie : V(s) — valeur scalaire</div>
+        <div>Entraîné par : erreur TD</div>
+        <div style="margin-top:.75rem;font-family:var(--m);font-size:11px;color:var(--pink)">critic_loss = (r + γV(s') − V(s))²</div>
+      </div>
+    </div>
+  </div>
+  <div class="callout ct rv"><span>💡</span><div><strong>Pourquoi .detach() ?</strong> Pour éviter que les gradients de l'Acteur se rétropropagent dans le Critique. Les deux réseaux s'entraînent avec leurs propres objectifs, indépendamment.</div></div>
+</div>
+</section>
+
+<!-- ══ ADVANTAGE ══ -->
+<section class="sec rv" id="s-adv">
+<div class="sec-max">
+  <div class="eyebrow ey-a">Actor-Critic</div>
+  <h2 class="sec-h">Notion d'Avantage</h2>
+  <p class="sec-desc">L'avantage mesure si une action était meilleure ou moins bonne que ce que le Critique attendait.</p>
+  <div class="formula rv">A(s,a) = <span class="fv">r + γ·V(s')</span> − <span class="fp">V(s)</span><small>TD target − valeur actuelle = est-ce mieux que prévu ?</small></div>
+  <div class="adv-demo rv">
+    <div class="adv-label">Calcule A(s,a) — ajuste les valeurs</div>
+    <div class="adv-ctrl"><span style="min-width:130px">Récompense r</span><input type="range" min="-5" max="20" step="1" value="5" oninput="advCalc()" id="adv_r"><span class="sv" id="adv_rv" style="color:var(--coral)">5</span></div>
+    <div class="adv-ctrl"><span style="min-width:130px">V(s') suivant</span><input type="range" min="0" max="20" step="1" value="8" oninput="advCalc()" id="adv_s1" style="accent-color:var(--pink)"><span class="sv" id="adv_s1v" style="color:var(--pink)">8</span></div>
+    <div class="adv-ctrl"><span style="min-width:130px">V(s) actuel</span><input type="range" min="0" max="20" step="1" value="10" oninput="advCalc()" id="adv_s0" style="accent-color:#a8c8e8"><span class="sv" id="adv_s0v" style="color:#a8c8e8">10</span></div>
+    <div class="adv-bar"><div class="adv-fill" id="adv_fill"></div></div>
+    <div class="adv-res" id="adv_res"></div>
+  </div>
+  <div class="grid g3 rv">
+    <div class="card" style="text-align:center;border-color:rgba(130,200,160,.2)"><div style="font-size:1.4rem;font-weight:800;color:#82c8a0;font-family:var(--m)">A &gt; 0</div><div class="c-b" style="margin-top:5px">Meilleur que prévu → Acteur augmente la probabilité.</div></div>
+    <div class="card" style="text-align:center"><div style="font-size:1.4rem;font-weight:800;color:var(--text3);font-family:var(--m)">A ≈ 0</div><div class="c-b" style="margin-top:5px">Dans la moyenne → peu de changement.</div></div>
+    <div class="card" style="text-align:center;border-color:rgba(245,143,124,.2)"><div style="font-size:1.4rem;font-weight:800;color:var(--coral);font-family:var(--m)">A &lt; 0</div><div class="c-b" style="margin-top:5px">Moins bon que prévu → Acteur diminue la probabilité.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ PPO ══ -->
+<section class="sec rv" id="s-ppo">
+<div class="sec-max">
+  <div class="eyebrow ey-a">Actor-Critic · Moderne</div>
+  <h2 class="sec-h">PPO — Proximal Policy Optimization</h2>
+  <p class="sec-desc">Méthode Actor-Critic qui empêche les mises à jour trop agressives grâce au clipping — comme corriger une trajectoire progressivement plutôt que d'un coup de volant.</p>
+  <div class="formula rv">r(θ) = <span class="fp">π<sub>new</sub></span> / <span class="fv">π<sub>old</sub></span> &nbsp;→&nbsp; <span class="fn">clip( r(θ), 1−ε, 1+ε )</span><small>ε = 0.2 · r(θ) hors zone → bloqué · r(θ) dans la zone → mise à jour normale</small></div>
+  <div class="ppo-demo rv">
+    <div class="rb-label">Simule une mise à jour PPO</div>
+    <div class="ppo-ctrl"><span style="min-width:120px">π_old</span><input type="range" min="0.05" max="0.95" step="0.05" value="0.3" oninput="ppoCalc()" id="p_old" style="accent-color:var(--text3)"><span class="sv" id="p_old_v" style="color:var(--text)">0.30</span></div>
+    <div class="ppo-ctrl"><span style="min-width:120px">π_new</span><input type="range" min="0.05" max="0.95" step="0.05" value="0.6" oninput="ppoCalc()" id="p_new" style="accent-color:var(--coral)"><span class="sv" id="p_new_v" style="color:var(--coral)">0.60</span></div>
+    <div class="ppo-ctrl"><span style="min-width:120px">ε (clip_range)</span><input type="range" min="0.05" max="0.5" step="0.05" value="0.2" oninput="ppoCalc()" id="p_eps" style="accent-color:var(--pink)"><span class="sv" id="p_eps_v" style="color:var(--pink)">0.20</span></div>
+    <div class="ppo-cards">
+      <div class="ppo-card"><div class="ppo-cl">Ratio r(θ)</div><div class="ppo-cv" id="pp_r">2.00</div><div class="ppo-cs">π_new / π_old</div></div>
+      <div class="ppo-card"><div class="ppo-cl">Zone [1±ε]</div><div class="ppo-cv" id="pp_z" style="font-size:1rem;color:var(--pink)">0.80–1.20</div><div class="ppo-cs">[1−ε, 1+ε]</div></div>
+      <div class="ppo-card" id="pp_vbox"><div class="ppo-cl">Décision</div><div class="ppo-cv" id="pp_v">CLIPPÉ</div><div class="ppo-cs" id="pp_s">clippé à 1.20</div></div>
+    </div>
+    <div class="ppo-bar">
+      <div class="ppo-zone" id="pp_zone" style="background:rgba(242,196,206,.1);border-left:1px solid rgba(242,196,206,.4);border-right:1px solid rgba(242,196,206,.4)"></div>
+      <div class="ppo-line" id="pp_rline"></div>
+      <div class="ppo-lbl" style="color:rgba(242,196,206,.45)">zone autorisée</div>
+    </div>
+    <div class="ppo-ticks"><span>0</span><span id="pp_lo">0.80</span><span id="pp_hi">1.20</span><span>2.0</span></div>
+  </div>
+  <div class="callout ct rv"><span>🚀</span><div><strong>PPO en pratique :</strong> utilisé dans des approches de RLHF, en robotique, en contrôle continu et dans certains environnements de décision. Généralement efficace et relativement simple à implémenter. ε = 0.2 est la valeur standard.</div></div>
+</div>
+</section>
+
+<!-- ══ VARIANTS ══ -->
+<section class="sec rv" id="s-var">
+<div class="sec-max">
+  <div class="eyebrow ey-a">Actor-Critic · Extensions</div>
+  <h2 class="sec-h">Variantes modernes</h2>
+  <p class="sec-desc">Plusieurs algorithmes étendent l'idée Actor-Critic pour des cas d'usage spécifiques.</p>
+  <div class="var-grid rv">
+    <div class="var-card vc"><div class="vc-name">A2C</div><div class="vc-full">Advantage Actor-Critic</div><div class="vc-desc">Version synchrone utilisant l'avantage. Réduit la variance vs REINFORCE.</div></div>
+    <div class="var-card vc"><div class="vc-name">PPO</div><div class="vc-full">Proximal Policy Optimization</div><div class="vc-desc">Clipping du ratio. Stable, populaire, utilisé en RLHF pour les LLMs.</div></div>
+    <div class="var-card vp"><div class="vc-name">DDPG</div><div class="vc-full">Deep Deterministic Policy Gradient</div><div class="vc-desc">Politique déterministe pour actions continues. Off-policy + replay buffer.</div></div>
+    <div class="var-card vp"><div class="vc-name">TD3</div><div class="vc-full">Twin Delayed DDPG</div><div class="vc-desc">Deux critiques + mises à jour décalées. Réduit la surestimation de DDPG.</div></div>
+    <div class="var-card vp"><div class="vc-name">SAC</div><div class="vc-full">Soft Actor-Critic</div><div class="vc-desc">Maximise récompense + entropie. Exploration automatique, SOTA continu.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ══ SIMULATION ══ -->
+<section class="sec rv" id="s-sim">
+<div class="sec-max">
+  <div class="eyebrow ey-n">Interactif</div>
+  <h2 class="sec-h">Simulation GridWorld</h2>
+  <p class="sec-desc">Observe le cycle RL fondamental : état → action → récompense → nouvel état.</p>
+  <div class="gw-wrap rv">
+    <div class="gw-label">GridWorld 5×5 — Agent explore pour atteindre l'objectif</div>
+    <div class="gw-layout">
+      <div>
+        <div id="gw-grid"></div>
+        <div class="gw-legend">
+          <div class="gw-li"><div class="gw-ld" style="background:rgba(245,143,124,.5)"></div>Agent 🤖</div>
+          <div class="gw-li"><div class="gw-ld" style="background:rgba(130,200,160,.5)"></div>Objectif ⭐</div>
+          <div class="gw-li"><div class="gw-ld" style="background:rgba(220,80,80,.5)"></div>Piège 💀</div>
+        </div>
+      </div>
+      <div class="gw-info">
+        <div class="gw-stats">
+          <div class="gw-stat"><div class="gw-sv" id="gw-sc">0</div><div class="gw-sl">Score</div></div>
+          <div class="gw-stat"><div class="gw-sv" id="gw-st">0</div><div class="gw-sl">Étapes</div></div>
+          <div class="gw-stat"><div class="gw-sv" id="gw-w">0</div><div class="gw-sl">Victoires</div></div>
+          <div class="gw-stat"><div class="gw-sv" id="gw-ep">—</div><div class="gw-sl">Épisodes</div></div>
+        </div>
+        <div class="gw-log" id="gw-log">Appuie sur "Auto" pour observer l'agent...</div>
+        <div class="gw-btns">
+          <button class="gw-btn primary" onclick="gwAuto()" id="gw-abtn">▶ Auto</button>
+          <button class="gw-btn" onclick="gwStep()">Pas à pas</button>
+          <button class="gw-btn" onclick="gwReset()">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══ ROADMAP ══ -->
+<section class="sec rv" id="s-rm">
+<div class="sec-max">
+  <div class="eyebrow ey-n">Évolution</div>
+  <h2 class="sec-h">Roadmap des algorithmes</h2>
+  <p class="sec-desc">Chaque algorithme répond à une limite du précédent. La progression est logique et nécessaire.</p>
+  <div class="roadmap rv">
+    <div class="rm-flow">
+      <div class="rm-node nv"><div class="rm-name">DQN</div><div class="rm-fam nv">Value-Based</div><div class="rm-desc">Actions discrètes · Replay + Target</div></div>
+      <div class="rm-sep">→</div>
+      <div class="rm-node np"><div class="rm-name">REINFORCE</div><div class="rm-fam np">Policy-Based</div><div class="rm-desc">Politique directe · Haute variance</div></div>
+      <div class="rm-sep">→</div>
+      <div class="rm-node na"><div class="rm-name">Actor-Critic</div><div class="rm-fam na">Hybride</div><div class="rm-desc">π(a|s) + V(s) · Moins de variance</div></div>
+      <div class="rm-sep">→</div>
+      <div class="rm-node na"><div class="rm-name">PPO</div><div class="rm-fam na">Actor-Critic</div><div class="rm-desc">Clipping · Stable · RLHF</div></div>
+      <div class="rm-sep">→</div>
+      <div class="rm-node na"><div class="rm-name">DDPG</div><div class="rm-fam na">Actor-Critic</div><div class="rm-desc">Continu · Déterministe · Off-policy</div></div>
+      <div class="rm-sep">→</div>
+      <div class="rm-node na"><div class="rm-name">TD3</div><div class="rm-fam na">Actor-Critic</div><div class="rm-desc">Twin critics · Moins de biais</div></div>
+      <div class="rm-sep">→</div>
+      <div class="rm-node na"><div class="rm-name">SAC</div><div class="rm-fam na">Actor-Critic</div><div class="rm-desc">Entropie · Exploration auto · SOTA</div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+
+
+<!-- ══ COMPARISON ══ -->
+<section class="sec rv" id="s-cmp">
+<div class="sec-max">
+  <div class="eyebrow ey-n">Synthèse</div>
+  <h2 class="sec-h">Comparaison finale</h2>
+  <p class="sec-desc">Vue d'ensemble des algorithmes selon leurs caractéristiques clés.</p>
+  <div class="tbl-wrap rv">
+    <table>
+      <thead><tr><th>Algorithme</th><th>Famille</th><th>On/Off</th><th>Actions</th><th>Point fort</th><th>Limite</th></tr></thead>
+      <tbody>
+        <tr><td class="td-name">DQN</td><td><span class="ttag tv">Value</span></td><td>Off</td><td>Discrètes</td><td>Plus stable grâce au replay buffer et au target network</td><td>Pas adapté au continu</td></tr>
+        <tr><td class="td-name">REINFORCE</td><td><span class="ttag tp">Policy</span></td><td>On</td><td>Disc. + Cont.</td><td>Simple et direct</td><td>Forte variance</td></tr>
+        <tr><td class="td-name">A2C</td><td><span class="ttag ta">Actor-Critic</span></td><td>On</td><td>Disc. + Cont.</td><td>Réduit la variance</td><td>Sensible aux hyperparamètres</td></tr>
+        <tr><td class="td-name">PPO</td><td><span class="ttag ta">Actor-Critic</span></td><td>On</td><td>Disc. + Cont.</td><td>Clipping — stabilité pratique</td><td>Demande beaucoup d'épisodes</td></tr>
+        <tr><td class="td-name">DDPG</td><td><span class="ttag ta">Actor-Critic</span></td><td>Off</td><td>Continues</td><td>Contrôle continu déterministe</td><td>Sensible au bruit</td></tr>
+        <tr><td class="td-name">TD3</td><td><span class="ttag ta">Actor-Critic</span></td><td>Off</td><td>Continues</td><td>Réduit la surestimation</td><td>Plus complexe</td></tr>
+        <tr><td class="td-name">SAC</td><td><span class="ttag ta">Actor-Critic</span></td><td>Off</td><td>Cont.</td><td>Exploration auto — entropie maximisée</td><td>Plus avancé à expliquer</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</section>
+
+<!-- ══ CONCLUSION ══ -->
+<section id="s-conclusion">
+  <div class="conc-bg"></div>
+  <div class="conc-inner rv">
+    <div class="eyebrow ey-n" style="justify-content:center;margin-bottom:1rem">Conclusion</div>
+    <h2 class="sec-h" style="margin-bottom:1rem">Le Deep RL en perspective</h2>
+    <p style="font-size:.9rem;color:var(--text2);line-height:1.85;margin-bottom:2rem">Le Deep RL évolue progressivement : apprendre les valeurs, puis les politiques, puis combiner les deux, puis stabiliser et optimiser.</p>
+    <div class="conc-chain">
+      <span class="conc-step cv">Q(s,a)</span><span class="conc-arrow">→</span>
+      <span class="conc-step cp">π(a|s)</span><span class="conc-arrow">→</span>
+      <span class="conc-step cv">π + V</span><span class="conc-arrow">→</span>
+      <span class="conc-step cv" style="background:rgba(245,143,124,.15);border-color:var(--coral)">PPO ✓</span>
+    </div>
+    <div class="conc-credit">ENIAD Berkane · A.U. 2025–2026 · Pr. Boutahir Mohamed Khalifa<br><span style="color:var(--coral)">Made by Imane Berrada</span></div>
+  </div>
+</section>
+
+<footer>Deep Reinforcement Learning · ENIAD Berkane · 2025–2026 · Pr. Boutahir Mohamed Khalifa · Apprentissage par Renforcement<br><span style="color:var(--coral)">Made by Imane Berrada</span></footer>
+
+</main>
+
+<script>
+/* ─── CURSOR GLOW ─── */
+document.addEventListener('mousemove',e=>{
+  const g=document.getElementById('cg')
+  g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
+})
+
+/* ─── PROGRESS + SIDEBAR ─── */
+const SECS=['s-hero','s-why','s-found','s-vb','s-ql','s-dynaq','s-dqn','s-ddqn','s-pb','s-pnet','s-pg','s-reinforce','s-ac','s-adv','s-ppo','s-var','s-sim','s-rm','s-vid','s-cmp','s-conclusion']
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement.scrollHeight-window.innerHeight
+  const pct=Math.round(window.scrollY/h*100)
+  document.getElementById('top-progress').style.width=pct+'%'
+  document.getElementById('pbar').style.width=pct+'%'
+  document.getElementById('pct-lbl').textContent=pct+'%'
+  const mid=window.scrollY+window.innerHeight*.4
+  SECS.forEach(id=>{
+    const el=document.getElementById(id)
+    if(!el)return
+    const btn=document.querySelector(`.sb-link[onclick*="${id}"]`)
+    if(btn){
+      if(el.offsetTop<=mid&&el.offsetTop+el.offsetHeight>mid)btn.classList.add('on')
+      else btn.classList.remove('on')
+    }
+  })
+})
+function go(sel){document.querySelector(sel)?.scrollIntoView({behavior:'smooth'})}
+
+/* ─── REVEAL ─── */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.06})
+document.querySelectorAll('.rv').forEach(el=>io.observe(el))
+
+/* ─── POLICY BARS ANIMATE ─── */
+const pbIO=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting) e.target.querySelectorAll('.pb-fill').forEach(b=>setTimeout(()=>b.style.width=b.dataset.w+'%',300))
+}),{threshold:.3})
+const pbWrap=document.getElementById('pb-discrete')
+if(pbWrap)pbIO.observe(pbWrap)
+
+/* ─── REPLAY BUFFER ─── */
+let rbD=Array(8).fill(null),rbC=0
+const rbL=['s₁→s₂','s₃→s₁','s₂→s₄','s₅→s₃','s₄→s₅','s₁→s₂','s₆→s₁','s₂→s₆']
+function rbRender(){
+  document.querySelectorAll('#rb-cells .rb-cell').forEach((c,i)=>{
+    c.classList.remove('s')
+    if(rbD[i]){c.textContent=rbL[i];c.classList.add('f')}
+    else{c.textContent='vide';c.classList.remove('f')}
+  })
+}
+function rbAdd(){
+  if(rbC>=8){document.getElementById('rb-status').textContent='Buffer plein — remplacement circulaire.';rbC=0}
+  rbD[rbC%8]=rbL[rbC%8];rbC++
+  rbRender()
+  document.getElementById('rb-status').textContent=`${Math.min(rbC,8)}/8 expériences stockées.`
+}
+function rbSample(){
+  const f=rbD.map((d,i)=>d?i:-1).filter(i=>i>=0)
+  if(f.length<3){document.getElementById('rb-status').textContent='Besoin d\'au moins 3 expériences !';return}
+  const b=[];while(b.length<3){const r=f[Math.floor(Math.random()*f.length)];if(!b.includes(r))b.push(r)}
+  document.querySelectorAll('#rb-cells .rb-cell').forEach((c,i)=>{c.classList.remove('s');if(b.includes(i))c.classList.add('s')})
+  document.getElementById('rb-status').textContent='Batch de 3 tiré aléatoirement → corrélation temporelle brisée → apprentissage stable.'
+}
+function rbReset(){rbD=Array(8).fill(null);rbC=0;rbRender();document.getElementById('rb-status').textContent='Buffer vidé.'}
+
+/* ─── ADVANTAGE ─── */
+function advCalc(){
+  const r=+document.getElementById('adv_r').value
+  const s1=+document.getElementById('adv_s1').value
+  const s0=+document.getElementById('adv_s0').value
+  document.getElementById('adv_rv').textContent=r
+  document.getElementById('adv_s1v').textContent=s1
+  document.getElementById('adv_s0v').textContent=s0
+  const A=r+.99*s1-s0
+  const pct=Math.min(Math.max((A+15)/30*100,0),100)
+  const fill=document.getElementById('adv_fill')
+  const res=document.getElementById('adv_res')
+  if(A>.5){
+    fill.style.left='50%';fill.style.width=(pct-50)+'%';fill.style.background='#82c8a0'
+    res.style.cssText='background:rgba(130,200,160,.09);border:1px solid rgba(130,200,160,.25);color:#82c8a0'
+    res.textContent=`A = ${A.toFixed(2)} → Meilleur que prévu → l'Acteur augmente la probabilité`
+  }else if(A<-.5){
+    fill.style.left=pct+'%';fill.style.width=(50-pct)+'%';fill.style.background='var(--coral)'
+    res.style.cssText='background:rgba(245,143,124,.08);border:1px solid rgba(245,143,124,.2);color:var(--coral)'
+    res.textContent=`A = ${A.toFixed(2)} → Moins bon que prévu → l'Acteur diminue la probabilité`
+  }else{
+    fill.style.left='49%';fill.style.width='2%';fill.style.background='var(--text3)'
+    res.style.cssText='background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--text3)'
+    res.textContent=`A = ${A.toFixed(2)} → Dans la moyenne → peu de changement`
+  }
+}
+advCalc()
+
+/* ─── PPO ─── */
+function ppoCalc(){
+  const po=+document.getElementById('p_old').value
+  const pn=+document.getElementById('p_new').value
+  const eps=+document.getElementById('p_eps').value
+  document.getElementById('p_old_v').textContent=po.toFixed(2)
+  document.getElementById('p_new_v').textContent=pn.toFixed(2)
+  document.getElementById('p_eps_v').textContent=eps.toFixed(2)
+  const ratio=pn/po,lo=1-eps,hi=1+eps
+  const clipped=Math.min(Math.max(ratio,lo),hi)
+  const blocked=Math.abs(ratio-clipped)>.005
+  document.getElementById('pp_r').textContent=ratio.toFixed(2)
+  document.getElementById('pp_z').textContent=lo.toFixed(2)+'–'+hi.toFixed(2)
+  const vv=document.getElementById('pp_v'),vs=document.getElementById('pp_s'),vb=document.getElementById('pp_vbox')
+  if(blocked){vb.style.borderColor='rgba(245,143,124,.4)';vv.style.color='var(--coral)';vv.textContent='CLIPPÉ';vs.textContent='clippé à '+clipped.toFixed(2)}
+  else{vb.style.borderColor='rgba(130,200,160,.4)';vv.style.color='#82c8a0';vv.textContent='AUTORISÉ';vs.textContent='mise à jour normale'}
+  const W=2,loP=(lo/W)*100,hiP=(hi/W)*100,rP=Math.min((ratio/W)*100,99)
+  document.getElementById('pp_zone').style.left=loP+'%';document.getElementById('pp_zone').style.width=(hiP-loP)+'%'
+  const rl=document.getElementById('pp_rline');rl.style.left=rP+'%';rl.style.background=blocked?'var(--coral)':'#82c8a0'
+  document.getElementById('pp_lo').textContent=lo.toFixed(2);document.getElementById('pp_hi').textContent=hi.toFixed(2)
+}
+ppoCalc()
+
+/* ─── GRIDWORLD ─── */
+const GW=5,WALLS=[[1,1],[1,3],[3,1],[3,3]],GOAL=[4,4],TRAP=[2,3]
+const ACTS=[[-1,0],[1,0],[0,-1],[0,1]],ANAMES=['↑','↓','←','→']
+let gwS={pos:[0,0],score:0,steps:0,wins:0,eps:0,running:false,timer:null}
+function gwRender(){
+  const g=document.getElementById('gw-grid');g.innerHTML=''
+  for(let r=0;r<GW;r++)for(let c=0;c<GW;c++){
+    const cell=document.createElement('div')
+    const isW=WALLS.some(w=>w[0]===r&&w[1]===c)
+    if(isW){cell.className='gw-cell wall';cell.textContent='🧱'}
+    else if(r===gwS.pos[0]&&c===gwS.pos[1]){cell.className='gw-cell agent';cell.textContent='🤖'}
+    else if(r===GOAL[0]&&c===GOAL[1]){cell.className='gw-cell goal';cell.textContent='⭐'}
+    else if(r===TRAP[0]&&c===TRAP[1]){cell.className='gw-cell trap';cell.textContent='💀'}
+    else cell.className='gw-cell'
+    g.appendChild(cell)
+  }
+  document.getElementById('gw-sc').textContent=gwS.score
+  document.getElementById('gw-st').textContent=gwS.steps
+  document.getElementById('gw-w').textContent=gwS.wins
+  document.getElementById('gw-ep').textContent=gwS.eps||'—'
+}
+function gwLog(msg){const l=document.getElementById('gw-log');l.innerHTML+=msg+'<br>';l.scrollTop=l.scrollHeight}
+function gwEpsReset(){gwS.pos=[0,0];gwS.steps=0;gwS.eps++;gwLog(`<span style="color:var(--text3)">── Épisode ${gwS.eps} ──</span>`)}
+function gwStep(){
+  const ai=Math.floor(Math.random()*4),a=ACTS[ai]
+  const nr=gwS.pos[0]+a[0],nc=gwS.pos[1]+a[1]
+  const isW=WALLS.some(w=>w[0]===nr&&w[1]===nc)
+  if(nr<0||nr>=GW||nc<0||nc>=GW||isW){gwLog(`${ANAMES[ai]} → mur`);gwS.steps++;gwRender();return}
+  gwS.pos=[nr,nc];gwS.steps++
+  if(nr===GOAL[0]&&nc===GOAL[1]){gwS.score+=20;gwS.wins++;gwLog(`<span style="color:#82c8a0">✓ Objectif ! +20</span>`);gwRender();setTimeout(gwEpsReset,500);setTimeout(gwRender,550)}
+  else if(nr===TRAP[0]&&nc===TRAP[1]){gwS.score-=10;gwLog(`<span style="color:var(--coral)">✗ Piège ! −10</span>`);gwRender();setTimeout(gwEpsReset,500);setTimeout(gwRender,550)}
+  else{gwS.score-=1;gwLog(`${ANAMES[ai]} → (${nr},${nc}) r=−1`);gwRender()}
+}
+function gwAuto(){
+  if(gwS.running){clearInterval(gwS.timer);gwS.running=false;document.getElementById('gw-abtn').textContent='▶ Auto';return}
+  gwS.running=true;document.getElementById('gw-abtn').textContent='⏸ Pause'
+  gwS.timer=setInterval(gwStep,260)
+}
+function gwReset(){
+  clearInterval(gwS.timer);gwS={pos:[0,0],score:0,steps:0,wins:0,eps:0,running:false,timer:null}
+  document.getElementById('gw-log').textContent='Appuie sur "Auto" pour observer l\'agent...'
+  document.getElementById('gw-abtn').textContent='▶ Auto';gwRender()
+}
+gwReset()
+
+/* ─── VIDEO ─── */
+function loadVid(input){
+  const f=input.files[0];if(!f)return
+  const v=document.getElementById('vid-el');v.src=URL.createObjectURL(f);v.style.display='block'
+  document.getElementById('vid-ph').style.display='none'
+}
+</script>
+</body>
+</html>
